@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cruce Registro Asistencias vs Terceros</title>
+
+  <!-- Librería para leer y descargar Excel -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --primary: #1455d9;
+      --primary-dark: #0f3f9e;
+      --accent: #20a36b;
+      --warning: #f59e0b;
+      --danger: #dc2626;
+      --text: #172033;
+      --muted: #667085;
+      --border: #d9e2ef;
+      --shadow: 0 14px 35px rgba(15, 23, 42, 0.08);
+      --radius: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    header {
+      background: linear-gradient(135deg, #0f3f9e, #1455d9, #2684ff);
+      color: #fff;
+      padding: 28px 24px;
+    }
+
+    header h1 {
+      margin: 0 0 8px;
+      font-size: clamp(24px, 4vw, 38px);
+      line-height: 1.1;
+    }
+
+    header p {
+      margin: 0;
+      max-width: 920px;
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 15px;
+    }
+
+    main {
+      padding: 24px;
+      max-width: 1500px;
+      margin: 0 auto;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+
+    .upload-card {
+      grid-column: span 12;
+      display: grid;
+      grid-template-columns: minmax(260px, 1fr) minmax(320px, 1.2fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .dropzone {
+      min-height: 220px;
+      border: 2px dashed #9bb6e8;
+      border-radius: 18px;
+      background: #f8fbff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      transition: 0.2s ease;
+      cursor: pointer;
+    }
+
+    .dropzone.dragover {
+      background: #eef5ff;
+      border-color: var(--primary);
+      transform: scale(1.01);
+    }
+
+    .dropzone strong {
+      display: block;
+      font-size: 20px;
+      margin-bottom: 8px;
+      color: var(--primary-dark);
+    }
+
+    .dropzone span {
+      display: block;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .relation-box h2,
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 20px;
+    }
+
+    .relation-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin: 16px 0;
+      font-size: 14px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      background: #eef4ff;
+      color: #123b88;
+      border: 1px solid #cfe0ff;
+    }
+
+    .arrow {
+      font-weight: 900;
+      color: var(--primary);
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .stats {
+      grid-column: span 12;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(150px, 1fr));
+      gap: 14px;
+    }
+
+    .stat {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .stat .label {
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+
+    .stat .value {
+      font-size: 28px;
+      font-weight: 900;
+      color: var(--primary-dark);
+    }
+
+    .stat.good .value {
+      color: var(--accent);
+    }
+
+    .stat.warn .value {
+      color: var(--warning);
+    }
+
+    .stat.bad .value {
+      color: var(--danger);
+    }
+
+    .controls {
+      grid-column: span 12;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+
+    .controls-left,
+    .controls-right {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    button,
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 11px 14px;
+      background: var(--primary);
+      color: white;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.18s ease;
+      font-size: 14px;
+    }
+
+    button:hover,
+    .btn:hover {
+      background: var(--primary-dark);
+      transform: translateY(-1px);
+    }
+
+    button.secondary {
+      background: #eef4ff;
+      color: #123b88;
+      border: 1px solid #cfe0ff;
+    }
+
+    button.secondary:hover {
+      background: #dbeafe;
+    }
+
+    button.success {
+      background: var(--accent);
+    }
+
+    button.success:hover {
+      background: #168457;
+    }
+
+    button:disabled {
+      background: #aab6c8;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    select,
+    input[type="text"] {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      min-height: 42px;
+      background: white;
+      min-width: 190px;
+      outline: none;
+    }
+
+    input[type="text"] {
+      min-width: 280px;
+    }
+
+    select:focus,
+    input[type="text"]:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(20, 85, 217, 0.12);
+    }
+
+    .tabs {
+      grid-column: span 12;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tab {
+      background: white;
+      color: #123b88;
+      border: 1px solid var(--border);
+    }
+
+    .tab.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .table-card {
+      grid-column: span 12;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .table-header {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      gap: 12px;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .table-header h2 {
+      margin: 0;
+      font-size: 19px;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow: auto;
+      max-height: 62vh;
+      background: white;
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      min-width: 1100px;
+      font-size: 12px;
+    }
+
+    th,
+    td {
+      border-bottom: 1px solid #edf2f7;
+      border-right: 1px solid #edf2f7;
+      padding: 8px 10px;
+      vertical-align: top;
+      white-space: nowrap;
+      max-width: 260px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: #102a56;
+      color: white;
+      text-align: left;
+      font-size: 12px;
+    }
+
+    tbody tr:hover {
+      background: #f7fbff;
+    }
+
+    .pagination {
+      padding: 12px 18px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      border-top: 1px solid var(--border);
+      background: #fbfdff;
+    }
+
+    .status {
+      grid-column: span 12;
+      display: none;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-weight: 700;
+    }
+
+    .status.show {
+      display: block;
+    }
+
+    .status.ok {
+      background: #e9f9f1;
+      color: #116b49;
+      border: 1px solid #b8ebd1;
+    }
+
+    .status.error {
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+    }
+
+    .status.info {
+      background: #eef4ff;
+      color: #123b88;
+      border: 1px solid #cfe0ff;
+    }
+
+    .loader-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 18, 32, 0.58);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .loader-modal.show {
+      display: flex;
+    }
+
+    .loader-box {
+      width: min(430px, 100%);
+      background: white;
+      border-radius: 20px;
+      padding: 24px;
+      text-align: center;
+      box-shadow: 0 25px 80px rgba(0, 0, 0, 0.22);
+    }
+
+    .spinner {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: 5px solid #e5eaf3;
+      border-top-color: var(--primary);
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 16px;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 980px) {
+      main {
+        padding: 16px;
+      }
+
+      .upload-card {
+        grid-template-columns: 1fr;
+      }
+
+      .stats {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      input[type="text"],
+      select {
+        min-width: 100%;
+        width: 100%;
+      }
+
+      .controls-left,
+      .controls-right,
+      .controls {
+        width: 100%;
+      }
+
+      button {
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .stats {
+        grid-template-columns: 1fr;
+      }
+
+      header {
+        padding: 22px 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Cruce de Asistencias con Terceros</h1>
+    <p>
+      Sube el archivo Excel, cruza automáticamente la hoja <b>REGISTRO ASISTENCIAS</b> con <b>TERCEROS</b> usando la columna <b>KEY</b>, visualiza los datos unidos y descarga un Excel consolidado.
+    </p>
+  </header>
+
+  <main>
+    <section class="grid">
+      <div class="card upload-card">
+        <label class="dropzone" id="dropzone" for="fileInput">
+          <div>
+            <strong>Subir archivo Excel</strong>
+            <span>Arrastra el archivo aquí o haz clic para seleccionar.</span>
+            <span>Formatos permitidos: .xlsx, .xls</span>
+          </div>
+        </label>
+        <input id="fileInput" type="file" accept=".xlsx,.xls" />
+
+        <div class="relation-box">
+          <h2>Relación configurada</h2>
+          <div class="relation-line">
+            <span class="pill">REGISTRO ASISTENCIAS.KEY</span>
+            <span class="arrow">→</span>
+            <span class="pill">TERCEROS.KEY</span>
+          </div>
+          <p class="muted">
+            La descarga generará una fila por cada tercero relacionado. Las columnas de asistencia se exportan con el prefijo <b>ASISTENCIA -</b> y las columnas de terceros con el prefijo <b>TERCERO -</b>, para evitar confusiones cuando los nombres de columnas se repiten.
+          </p>
+          <p class="muted">
+            También se crean hojas adicionales para revisar asistencias sin terceros y terceros que no tienen asistencia relacionada.
+          </p>
+        </div>
+      </div>
+
+      <div id="statusBox" class="status"></div>
+
+      <div class="stats hidden" id="statsBox">
+        <div class="stat">
+          <div class="label">Asistencias cargadas</div>
+          <div class="value" id="statAsistencias">0</div>
+        </div>
+        <div class="stat">
+          <div class="label">Terceros cargados</div>
+          <div class="value" id="statTerceros">0</div>
+        </div>
+        <div class="stat good">
+          <div class="label">Filas relacionadas</div>
+          <div class="value" id="statRelacionadas">0</div>
+        </div>
+        <div class="stat warn">
+          <div class="label">Asistencias sin terceros</div>
+          <div class="value" id="statSinTerceros">0</div>
+        </div>
+        <div class="stat bad">
+          <div class="label">Terceros sin asistencia</div>
+          <div class="value" id="statHuerfanos">0</div>
+        </div>
+      </div>
+
+      <div class="tabs hidden" id="tabsBox">
+        <button class="tab active" data-view="unidos">Datos unidos</button>
+        <button class="tab" data-view="sinTerceros">Asistencias sin terceros</button>
+        <button class="tab" data-view="huerfanos">Terceros sin asistencia</button>
+        <button class="tab" data-view="resumen">Resumen</button>
+      </div>
+
+      <div class="controls hidden" id="controlsBox">
+        <div class="controls-left">
+          <input type="text" id="searchInput" placeholder="Buscar por placa, empresa, conductor, KEY, etc." />
+          <select id="pageSizeSelect">
+            <option value="25">25 filas</option>
+            <option value="50" selected>50 filas</option>
+            <option value="100">100 filas</option>
+            <option value="200">200 filas</option>
+          </select>
+        </div>
+        <div class="controls-right">
+          <button class="secondary" id="btnClearSearch">Limpiar búsqueda</button>
+          <button class="success" id="btnDownload" disabled>Descargar Excel relacionado</button>
+        </div>
+      </div>
+
+      <div class="card table-card hidden" id="tableCard">
+        <div class="table-header">
+          <h2 id="tableTitle">Datos unidos</h2>
+          <div class="muted" id="tableCount">0 registros</div>
+        </div>
+        <div class="table-wrap">
+          <table id="dataTable">
+            <thead></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="pagination">
+          <div class="muted" id="pageInfo">Página 1</div>
+          <div>
+            <button class="secondary" id="btnPrev">Anterior</button>
+            <button class="secondary" id="btnNext">Siguiente</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="loader-modal" id="loaderModal">
+    <div class="loader-box">
+      <div class="spinner"></div>
+      <h2>Procesando archivo...</h2>
+      <p class="muted">Leyendo hojas, validando columnas y cruzando la información.</p>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      workbook: null,
+      fileName: '',
+      currentView: 'unidos',
+      page: 1,
+      pageSize: 50,
+      search: '',
+      sheets: {},
+      asistenciaRows: [],
+      tercerosRows: [],
+      joinedRows: [],
+      asistenciaSinTerceros: [],
+      tercerosHuerfanos: [],
+      resumenRows: [],
+      asistenciaKeyCol: '',
+      tercerosKeyCol: ''
+    };
+
+    const els = {
+      fileInput: document.getElementById('fileInput'),
+      dropzone: document.getElementById('dropzone'),
+      statusBox: document.getElementById('statusBox'),
+      statsBox: document.getElementById('statsBox'),
+      tabsBox: document.getElementById('tabsBox'),
+      controlsBox: document.getElementById('controlsBox'),
+      tableCard: document.getElementById('tableCard'),
+      tableTitle: document.getElementById('tableTitle'),
+      tableCount: document.getElementById('tableCount'),
+      dataTable: document.getElementById('dataTable'),
+      pageInfo: document.getElementById('pageInfo'),
+      btnPrev: document.getElementById('btnPrev'),
+      btnNext: document.getElementById('btnNext'),
+      btnDownload: document.getElementById('btnDownload'),
+      btnClearSearch: document.getElementById('btnClearSearch'),
+      searchInput: document.getElementById('searchInput'),
+      pageSizeSelect: document.getElementById('pageSizeSelect'),
+      loaderModal: document.getElementById('loaderModal'),
+      statAsistencias: document.getElementById('statAsistencias'),
+      statTerceros: document.getElementById('statTerceros'),
+      statRelacionadas: document.getElementById('statRelacionadas'),
+      statSinTerceros: document.getElementById('statSinTerceros'),
+      statHuerfanos: document.getElementById('statHuerfanos')
+    };
+
+    els.fileInput.addEventListener('change', event => {
+      const file = event.target.files[0];
+      if (file) processFile(file);
+    });
+
+    els.dropzone.addEventListener('dragover', event => {
+      event.preventDefault();
+      els.dropzone.classList.add('dragover');
+    });
+
+    els.dropzone.addEventListener('dragleave', () => {
+      els.dropzone.classList.remove('dragover');
+    });
+
+    els.dropzone.addEventListener('drop', event => {
+      event.preventDefault();
+      els.dropzone.classList.remove('dragover');
+      const file = event.dataTransfer.files[0];
+      if (file) processFile(file);
+    });
+
+    els.searchInput.addEventListener('input', event => {
+      state.search = event.target.value.trim().toLowerCase();
+      state.page = 1;
+      renderTable();
+    });
+
+    els.pageSizeSelect.addEventListener('change', event => {
+      state.pageSize = Number(event.target.value);
+      state.page = 1;
+      renderTable();
+    });
+
+    els.btnClearSearch.addEventListener('click', () => {
+      state.search = '';
+      els.searchInput.value = '';
+      state.page = 1;
+      renderTable();
+    });
+
+    els.btnPrev.addEventListener('click', () => {
+      if (state.page > 1) {
+        state.page--;
+        renderTable();
+      }
+    });
+
+    els.btnNext.addEventListener('click', () => {
+      const rows = getFilteredRows();
+      const totalPages = Math.max(1, Math.ceil(rows.length / state.pageSize));
+      if (state.page < totalPages) {
+        state.page++;
+        renderTable();
+      }
+    });
+
+    els.btnDownload.addEventListener('click', downloadJoinedExcel);
+
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        state.currentView = tab.dataset.view;
+        state.page = 1;
+        renderTable();
+      });
+    });
+
+    async function processFile(file) {
+      try {
+        showLoader(true);
+        clearPreviousData();
+
+        const extension = file.name.split('.').pop().toLowerCase();
+        if (!['xlsx', 'xls'].includes(extension)) {
+          throw new Error('El archivo debe ser Excel: .xlsx o .xls');
+        }
+
+        state.fileName = file.name.replace(/\.(xlsx|xls)$/i, '');
+
+        const arrayBuffer = await file.arrayBuffer();
+        const workbook = XLSX.read(arrayBuffer, {
+          type: 'array',
+          cellDates: true,
+          raw: false
+        });
+
+        state.workbook = workbook;
+        state.sheets = workbookToJson(workbook);
+
+        const asistenciaSheetName = findSheetName(workbook.SheetNames, 'REGISTRO ASISTENCIAS');
+        const tercerosSheetName = findSheetName(workbook.SheetNames, 'TERCEROS');
+
+        if (!asistenciaSheetName) {
+          throw new Error('No se encontró la hoja REGISTRO ASISTENCIAS. Verifica el nombre de la hoja.');
+        }
+
+        if (!tercerosSheetName) {
+          throw new Error('No se encontró la hoja TERCEROS. Verifica el nombre de la hoja.');
+        }
+
+        state.asistenciaRows = state.sheets[asistenciaSheetName];
+        state.tercerosRows = state.sheets[tercerosSheetName];
+
+        state.asistenciaKeyCol = findColumnName(state.asistenciaRows, ['KEY']);
+        state.tercerosKeyCol = findColumnName(state.tercerosRows, ['KEY']);
+
+        if (!state.asistenciaKeyCol) {
+          throw new Error('La hoja REGISTRO ASISTENCIAS no tiene una columna KEY.');
+        }
+
+        if (!state.tercerosKeyCol) {
+          throw new Error('La hoja TERCEROS no tiene una columna KEY.');
+        }
+
+        buildRelationship();
+        renderStats();
+        showAppSections(true);
+        renderTable();
+
+        showStatus(
+          `Archivo cargado correctamente. Relación aplicada: REGISTRO ASISTENCIAS[${state.asistenciaKeyCol}] → TERCEROS[${state.tercerosKeyCol}].`,
+          'ok'
+        );
+      } catch (error) {
+        showStatus(error.message, 'error');
+        showAppSections(false);
+      } finally {
+        showLoader(false);
+      }
+    }
+
+    function workbookToJson(workbook) {
+      const result = {};
+      workbook.SheetNames.forEach(sheetName => {
+        const worksheet = workbook.Sheets[sheetName];
+        result[sheetName] = XLSX.utils.sheet_to_json(worksheet, {
+          defval: '',
+          raw: false
+        }).map(cleanRowObject);
+      });
+      return result;
+    }
+
+    function cleanRowObject(row) {
+      const cleaned = {};
+      Object.keys(row).forEach(key => {
+        const cleanKey = String(key || '').trim();
+        cleaned[cleanKey] = normalizeCell(row[key]);
+      });
+      return cleaned;
+    }
+
+    function normalizeCell(value) {
+      if (value === null || value === undefined) return '';
+      if (value instanceof Date) return formatDate(value);
+      return String(value).trim();
+    }
+
+    function formatDate(date) {
+      const day = String(date.getDate()).padStart(2, '0');
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const year = date.getFullYear();
+      const hours = String(date.getHours()).padStart(2, '0');
+      const minutes = String(date.getMinutes()).padStart(2, '0');
+      const hasTime = hours !== '00' || minutes !== '00';
+      return hasTime ? `${day}/${month}/${year} ${hours}:${minutes}` : `${day}/${month}/${year}`;
+    }
+
+    function normalizeName(value) {
+      return String(value || '')
+        .normalize('NFD')
+        .replace(/[̀-ͯ]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toUpperCase();
+    }
+
+    function findSheetName(sheetNames, wantedName) {
+      const wanted = normalizeName(wantedName);
+      return sheetNames.find(name => normalizeName(name) === wanted) || '';
+    }
+
+    function findColumnName(rows, possibleNames) {
+      if (!rows.length) return '';
+
+      const allColumns = getAllColumns(rows);
+      const normalizedTargets = possibleNames.map(normalizeName);
+
+      return allColumns.find(col => normalizedTargets.includes(normalizeName(col))) || '';
+    }
+
+    function getAllColumns(rows) {
+      const set = new Set();
+      rows.forEach(row => {
+        Object.keys(row).forEach(key => set.add(key));
+      });
+      return Array.from(set);
+    }
+
+    function getKey(row, colName) {
+      return String(row[colName] || '').trim();
+    }
+
+    function buildRelationship() {
+      const asistenciaMap = new Map();
+      const tercerosGrouped = new Map();
+      const asistenciaColumns = getAllColumns(state.asistenciaRows);
+      const tercerosColumns = getAllColumns(state.tercerosRows);
+
+      state.asistenciaRows.forEach(row => {
+        const key = getKey(row, state.asistenciaKeyCol);
+        if (key) asistenciaMap.set(key, row);
+      });
+
+      state.tercerosRows.forEach(row => {
+        const key = getKey(row, state.tercerosKeyCol);
+        if (!key) return;
+        if (!tercerosGrouped.has(key)) tercerosGrouped.set(key, []);
+        tercerosGrouped.get(key).push(row);
+      });
+
+      const joinedRows = [];
+      const asistenciaSinTerceros = [];
+      const tercerosHuerfanos = [];
+
+      state.asistenciaRows.forEach(asistencia => {
+        const key = getKey(asistencia, state.asistenciaKeyCol);
+        const terceros = tercerosGrouped.get(key) || [];
+
+        if (terceros.length === 0) {
+          asistenciaSinTerceros.push(prefixRow(asistencia, 'ASISTENCIA -'));
+          joinedRows.push({
+            ID_ASISTENCIA: key,
+            ESTADO_RELACION: 'ASISTENCIA SIN TERCEROS',
+            N_TERCERO_EN_ASISTENCIA: '',
+            TOTAL_TERCEROS_ASISTENCIA: 0,
+            ...prefixRowByColumns(asistencia, asistenciaColumns, 'ASISTENCIA -'),
+            ...emptyPrefixedColumns(tercerosColumns, 'TERCERO -')
+          });
+          return;
+        }
+
+        terceros.forEach((tercero, index) => {
+          joinedRows.push({
+            ID_ASISTENCIA: key,
+            ESTADO_RELACION: 'RELACIONADO',
+            N_TERCERO_EN_ASISTENCIA: index + 1,
+            TOTAL_TERCEROS_ASISTENCIA: terceros.length,
+            ...prefixRowByColumns(asistencia, asistenciaColumns, 'ASISTENCIA -'),
+            ...prefixRowByColumns(tercero, tercerosColumns, 'TERCERO -')
+          });
+        });
+      });
+
+      state.tercerosRows.forEach(tercero => {
+        const key = getKey(tercero, state.tercerosKeyCol);
+        if (!key || !asistenciaMap.has(key)) {
+          tercerosHuerfanos.push({
+            ID_ASISTENCIA: key,
+            ESTADO_RELACION: 'TERCERO SIN ASISTENCIA',
+            ...prefixRowByColumns(tercero, tercerosColumns, 'TERCERO -')
+          });
+        }
+      });
+
+      state.joinedRows = joinedRows;
+      state.asistenciaSinTerceros = asistenciaSinTerceros;
+      state.tercerosHuerfanos = tercerosHuerfanos;
+      state.resumenRows = buildResumen(asistenciaMap, tercerosGrouped);
+    }
+
+    function prefixRow(row, prefix) {
+      const result = {};
+      Object.keys(row).forEach(key => {
+        result[`${prefix} ${key}`.replace(/\s+/g, ' ').trim()] = row[key];
+      });
+      return result;
+    }
+
+    function prefixRowByColumns(row, columns, prefix) {
+      const result = {};
+      columns.forEach(key => {
+        result[`${prefix} ${key}`.replace(/\s+/g, ' ').trim()] = row[key] || '';
+      });
+      return result;
+    }
+
+    function emptyPrefixedColumns(columns, prefix) {
+      const result = {};
+      columns.forEach(key => {
+        result[`${prefix} ${key}`.replace(/\s+/g, ' ').trim()] = '';
+      });
+      return result;
+    }
+
+    function buildResumen(asistenciaMap, tercerosGrouped) {
+      const rows = [];
+
+      asistenciaMap.forEach((asistencia, key) => {
+        const terceros = tercerosGrouped.get(key) || [];
+        rows.push({
+          ID_ASISTENCIA: key,
+          CANTIDAD_TERCEROS: terceros.length,
+          TIENE_TERCEROS: terceros.length > 0 ? 'SI' : 'NO',
+          EMPRESA: getFirstExistingValue(asistencia, ['EMPRESA', 'Empresa', 'NOMBRE EMPRESA']),
+          PLACA: getFirstExistingValue(asistencia, ['PLACA', 'Placa']),
+          CONDUCTOR: getFirstExistingValue(asistencia, ['CONDUCTOR', 'Conductor', 'NOMBRE CONDUCTOR']),
+          FECHA: getFirstExistingValue(asistencia, ['FECHA', 'Fecha', 'FECHA SINIESTRO', 'Fecha Siniestro'])
+        });
+      });
+
+      return rows.sort((a, b) => Number(b.CANTIDAD_TERCEROS) - Number(a.CANTIDAD_TERCEROS));
+    }
+
+    function getFirstExistingValue(row, columns) {
+      const normalizedRow = {};
+      Object.keys(row).forEach(key => {
+        normalizedRow[normalizeName(key)] = row[key];
+      });
+
+      for (const col of columns) {
+        const value = normalizedRow[normalizeName(col)];
+        if (value !== undefined && value !== null && String(value).trim() !== '') return value;
+      }
+
+      return '';
+    }
+
+    function getCurrentRows() {
+      if (state.currentView === 'unidos') return state.joinedRows;
+      if (state.currentView === 'sinTerceros') return state.asistenciaSinTerceros;
+      if (state.currentView === 'huerfanos') return state.tercerosHuerfanos;
+      if (state.currentView === 'resumen') return state.resumenRows;
+      return [];
+    }
+
+    function getCurrentTitle() {
+      if (state.currentView === 'unidos') return 'Datos unidos: asistencias + terceros';
+      if (state.currentView === 'sinTerceros') return 'Asistencias sin terceros';
+      if (state.currentView === 'huerfanos') return 'Terceros sin asistencia relacionada';
+      if (state.currentView === 'resumen') return 'Resumen por asistencia';
+      return 'Datos';
+    }
+
+    function getFilteredRows() {
+      const rows = getCurrentRows();
+      if (!state.search) return rows;
+
+      return rows.filter(row => {
+        return Object.values(row).some(value =>
+          String(value || '').toLowerCase().includes(state.search)
+        );
+      });
+    }
+
+    function renderTable() {
+      const rows = getFilteredRows();
+      const totalPages = Math.max(1, Math.ceil(rows.length / state.pageSize));
+      if (state.page > totalPages) state.page = totalPages;
+
+      const start = (state.page - 1) * state.pageSize;
+      const end = start + state.pageSize;
+      const visibleRows = rows.slice(start, end);
+      const columns = getAllColumns(visibleRows.length ? visibleRows : getCurrentRows()).slice(0, 250);
+
+      els.tableTitle.textContent = getCurrentTitle();
+      els.tableCount.textContent = `${formatNumber(rows.length)} registros`;
+      els.pageInfo.textContent = `Página ${state.page} de ${totalPages}`;
+      els.btnPrev.disabled = state.page <= 1;
+      els.btnNext.disabled = state.page >= totalPages;
+
+      const thead = els.dataTable.querySelector('thead');
+      const tbody = els.dataTable.querySelector('tbody');
+
+      thead.innerHTML = '';
+      tbody.innerHTML = '';
+
+      if (!columns.length) {
+        thead.innerHTML = '<tr><th>Sin datos</th></tr>';
+        tbody.innerHTML = '<tr><td>No hay registros para mostrar.</td></tr>';
+        return;
+      }
+
+      const headerRow = document.createElement('tr');
+      columns.forEach(col => {
+        const th = document.createElement('th');
+        th.textContent = col;
+        th.title = col;
+        headerRow.appendChild(th);
+      });
+      thead.appendChild(headerRow);
+
+      visibleRows.forEach(row => {
+        const tr = document.createElement('tr');
+        columns.forEach(col => {
+          const td = document.createElement('td');
+          const value = row[col] || '';
+          td.textContent = value;
+          td.title = value;
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderStats() {
+      els.statAsistencias.textContent = formatNumber(state.asistenciaRows.length);
+      els.statTerceros.textContent = formatNumber(state.tercerosRows.length);
+      els.statRelacionadas.textContent = formatNumber(state.joinedRows.filter(r => r.ESTADO_RELACION === 'RELACIONADO').length);
+      els.statSinTerceros.textContent = formatNumber(state.asistenciaSinTerceros.length);
+      els.statHuerfanos.textContent = formatNumber(state.tercerosHuerfanos.length);
+    }
+
+    function downloadJoinedExcel() {
+      if (!state.joinedRows.length) {
+        showStatus('No hay datos para descargar.', 'error');
+        return;
+      }
+
+      const wb = XLSX.utils.book_new();
+
+      appendSheet(wb, state.joinedRows, 'DATOS_UNIDOS');
+      appendSheet(wb, state.resumenRows, 'RESUMEN_ASISTENCIAS');
+      appendSheet(wb, state.asistenciaSinTerceros, 'ASISTENCIAS_SIN_TERCEROS');
+      appendSheet(wb, state.tercerosHuerfanos, 'TERCEROS_SIN_ASISTENCIA');
+      appendSheet(wb, [{
+        ARCHIVO_ORIGEN: state.fileName,
+        HOJA_PADRE: 'REGISTRO ASISTENCIAS',
+        COLUMNA_PADRE: state.asistenciaKeyCol,
+        HOJA_HIJA: 'TERCEROS',
+        COLUMNA_HIJA: state.tercerosKeyCol,
+        TOTAL_ASISTENCIAS: state.asistenciaRows.length,
+        TOTAL_TERCEROS: state.tercerosRows.length,
+        FILAS_RELACIONADAS: state.joinedRows.filter(r => r.ESTADO_RELACION === 'RELACIONADO').length,
+        ASISTENCIAS_SIN_TERCEROS: state.asistenciaSinTerceros.length,
+        TERCEROS_SIN_ASISTENCIA: state.tercerosHuerfanos.length,
+        FECHA_PROCESO: new Date().toLocaleString('es-CO')
+      }], 'CONTROL_PROCESO');
+
+      const outputName = `${state.fileName || 'archivo'}_ASISTENCIAS_TERCEROS_RELACIONADOS.xlsx`;
+      XLSX.writeFile(wb, outputName);
+      showStatus('Excel relacionado descargado correctamente.', 'ok');
+    }
+
+    function appendSheet(workbook, rows, sheetName) {
+      const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ MENSAJE: 'Sin registros' }]);
+      autoWidth(ws, rows);
+      XLSX.utils.book_append_sheet(workbook, ws, sheetName.substring(0, 31));
+    }
+
+    function autoWidth(ws, rows) {
+      const columns = getAllColumns(rows);
+      ws['!cols'] = columns.map(col => {
+        const maxContent = rows.reduce((max, row) => {
+          const value = String(row[col] || '');
+          return Math.max(max, value.length);
+        }, String(col).length);
+        return { wch: Math.min(Math.max(maxContent + 2, 12), 55) };
+      });
+    }
+
+    function clearPreviousData() {
+      state.workbook = null;
+      state.currentView = 'unidos';
+      state.page = 1;
+      state.search = '';
+      state.sheets = {};
+      state.asistenciaRows = [];
+      state.tercerosRows = [];
+      state.joinedRows = [];
+      state.asistenciaSinTerceros = [];
+      state.tercerosHuerfanos = [];
+      state.resumenRows = [];
+      state.asistenciaKeyCol = '';
+      state.tercerosKeyCol = '';
+      els.searchInput.value = '';
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelector('.tab[data-view="unidos"]').classList.add('active');
+    }
+
+    function showAppSections(show) {
+      els.statsBox.classList.toggle('hidden', !show);
+      els.tabsBox.classList.toggle('hidden', !show);
+      els.controlsBox.classList.toggle('hidden', !show);
+      els.tableCard.classList.toggle('hidden', !show);
+      els.btnDownload.disabled = !show;
+    }
+
+    function showStatus(message, type = 'info') {
+      els.statusBox.textContent = message;
+      els.statusBox.className = `status show ${type}`;
+    }
+
+    function showLoader(show) {
+      els.loaderModal.classList.toggle('show', show);
+    }
+
+    function formatNumber(value) {
+      return new Intl.NumberFormat('es-CO').format(Number(value || 0));
+    }
+  </script>
+</body>
+</html>
